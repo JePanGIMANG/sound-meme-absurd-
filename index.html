@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Pad Suara</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600&family=Unbounded:wght@800&display=swap">
+<style>
+:root{--bg:#f6f2ff;--ink:#1a1230;--mute:#6a6182;--card:#fff;--line:#ddd3f2;--g1:#9b6bff33;--g2:#ff6bb633;--pl:66%;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0b18;--ink:#f4f0ff;--mute:#a79fbd;--card:#1a1528;--line:#2f2745;--g1:#5b2bd644;--g2:#d62b8a30;--pl:62%;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:Rubik,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.4;background:radial-gradient(60% 40% at 90% -5%,var(--g1),transparent),radial-gradient(50% 35% at 0% 22%,var(--g2),transparent),var(--bg)}
+main{max-width:620px;margin:0 auto;padding:26px 16px 48px}
+h1{font-family:Unbounded,Rubik,system-ui,sans-serif;font-weight:800;font-size:clamp(2rem,10vw,3.1rem);line-height:1;letter-spacing:-.03em;margin:0 0 8px}
+.sub,.note{color:var(--mute)}.sub{margin:0 0 18px}.note{font-size:.88rem}
+button,input,select{font:inherit;color:var(--ink)}
+.bar{display:flex;gap:10px;margin-bottom:12px}
+.bar input[type=search]{flex:1;min-width:0;padding:11px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:10px 18px;font-weight:600;cursor:pointer;min-height:44px;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.vol{display:flex;align-items:center;gap:12px;margin-bottom:18px;color:var(--mute)}
+.vol input{flex:1;accent-color:#a06bff;height:30px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (min-width:520px){.grid{grid-template-columns:repeat(4,1fr)}}
+.cell{position:relative}
+.pad{--sh:hsl(var(--h) 85% 38%);position:relative;width:100%;aspect-ratio:1;border:0;border-radius:20px;overflow:hidden;background:hsl(var(--h) 90% var(--pl)) center/cover;color:#12091f;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;cursor:pointer;box-shadow:0 5px 0 var(--sh);touch-action:manipulation}
+.pad .ic{font-size:2rem;line-height:1}.pad .nm{font-size:.88rem;text-align:center;word-break:break-word;line-height:1.15}
+.pad.has{justify-content:flex-end;color:#fff}
+.pad.has::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.7))}
+.pad.has .nm{position:relative;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.pad kbd{position:absolute;top:6px;right:8px;font:inherit;font-size:.68rem;opacity:.6}
+.pad.hit{animation:hit .42s ease-out}
+@keyframes hit{0%{transform:translateY(4px) scale(.96);box-shadow:0 1px 0 var(--sh),0 0 0 0 hsl(var(--h) 90% 65%/.85)}100%{transform:none;box-shadow:0 5px 0 var(--sh),0 0 0 22px hsl(var(--h) 90% 65%/0)}}
+.x,.dl{position:absolute;top:6px;left:40px;z-index:2;min-width:28px;height:28px;border-radius:14px;border:0;background:rgba(255,255,255,.75);color:#1a1230;cursor:pointer;padding:0 8px;font-size:.8rem}
+.dl{left:6px}
+#none{display:none;text-align:center;color:var(--mute);padding:30px 0}
+dialog{border:0;border-radius:24px;background:var(--card);color:var(--ink);width:min(520px,calc(100% - 20px));max-height:92vh;padding:18px;overflow:auto}
+dialog::backdrop{background:rgba(8,4,20,.65)}
+dialog h2{margin:0 0 12px;font-size:1.2rem}
+dialog label{display:flex;justify-content:space-between;margin:10px 0 2px;font-size:.9rem;color:var(--mute)}
+dialog input[type=text],dialog input[type=file]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+dialog input[type=range]{width:100%;accent-color:#a06bff}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.seg button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 13px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.err{color:#e0336f;min-height:1.2em;margin:8px 0 0;font-size:.9rem}
+#pv{width:64px;height:64px;border-radius:12px;object-fit:cover;margin-top:8px}
+button:focus-visible,input:focus-visible{outline:3px solid #a06bff;outline-offset:2px}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.2s;z-index:99}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Pad suara</h1>
+<p class="sub">Ketuk pad untuk memutar. Buat suaramu sendiri, tambahkan gambar, dan susun koleksimu.</p>
+<div class="bar"><input type="search" id="q" placeholder="Cari suara" aria-label="Cari suara"><button class="btn" id="open" type="button">+ Buat suara</button></div>
+<div class="vol"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="100" value="70"></div>
+<div class="grid" id="grid"></div>
+<p id="none">Tidak ada suara dengan nama itu.</p>
+<p class="note" id="foot">Suara buatanmu disimpan di browser ini saja. Kalau data browser dihapus, suaranya ikut hilang.</p>
+</main>
+
+<dialog id="dlg">
+<h2>Buat suara</h2>
+<div class="seg" id="modes"><button type="button" data-m="syn" aria-pressed="true">Racik</button><button type="button" data-m="aud" aria-pressed="false">Unggah audio</button><button type="button" data-m="rec" aria-pressed="false">Rekam</button></div>
+
+<div id="m-syn">
+<div class="seg" id="waves"></div>
+<label>Nada awal <span id="o0"></span></label><input type="range" id="f0" min="40" max="2000" value="800">
+<label>Nada akhir <span id="o1"></span></label><input type="range" id="f1" min="40" max="2000" value="200">
+<label>Durasi <span id="o2"></span></label><input type="range" id="dur" min="0.05" max="2" step="0.01" value="0.3">
+<label>Keras <span id="o3"></span></label><input type="range" id="vv" min="0.1" max="1" step="0.05" value="0.6">
+</div>
+<div id="m-aud" hidden><label>File audio (maks. 8 MB)</label><input type="file" id="af" accept="audio/*"></div>
+<div id="m-rec" hidden><button class="btn ghost" id="rbtn" type="button">Mulai rekam</button><p class="note" id="rs">Maksimal 8 detik. Izinkan akses mikrofon saat diminta.</p></div>
+
+<label>Nama</label><input type="text" id="nm" maxlength="24" placeholder="Misalnya Tembakan alien">
+<label>Gambar pad (opsional)</label><input type="file" id="img" accept="image/*"><img id="pv" alt="Gambar pad" hidden>
+<p class="err" id="err" role="alert"></p>
+<div class="row"><button class="btn ghost" id="prev" type="button">Dengar</button><button class="btn ghost" id="dlb" type="button">Unduh</button><button class="btn ghost" id="rand" type="button">Acak</button><button class="btn" id="save" type="button">Simpan</button><button class="btn ghost" id="cl" type="button">Batal</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var ctx,master,nbuf,cache={},mem=[],db=null,custom=[],keyMap={},KEYS="QWERASDFZXCV1234",vol=$("vol"),dlg=$("dlg");
+var tt;function toast(m){var e=$("toast");e.textContent=m;e.className="on";clearTimeout(tt);tt=setTimeout(function(){e.className=""},2200)}
+
+/* ---------- audio ---------- */
+function audio(){
+if(ctx){if(ctx.state==="suspended")ctx.resume();return true}
+try{var A=window.AudioContext||window.webkitAudioContext;ctx=new A();master=ctx.createGain();master.gain.value=vol.value/100;master.connect(ctx.destination);
+nbuf=mkNoise(ctx);return true}catch(e){return false}}
+function mkNoise(c){var b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+function synth(p,c,dest,nb){c=c||ctx;dest=dest||master;nb=nb||nbuf;
+var t=c.currentTime,g=c.createGain(),s,f0=Math.max(20,p.f0),f1=Math.max(20,p.f1);
+if(p.w==="noise"){s=c.createBufferSource();s.buffer=nb;var f=c.createBiquadFilter();f.type="bandpass";f.Q.value=.8;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+p.d);s.connect(f);f.connect(g)}
+else{s=c.createOscillator();s.type=p.w;s.frequency.setValueAtTime(f0,t);s.frequency.exponentialRampToValueAtTime(f1,t+p.d);s.connect(g)}
+g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(p.v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+p.d);
+g.connect(dest);s.start(t);s.stop(t+p.d+.05)}
+function decode(blob){return blob.arrayBuffer().then(function(ab){return ctx.decodeAudioData(ab)})}
+function playBuf(b){var s=ctx.createBufferSource();s.buffer=b;s.connect(master);s.start()}
+function playBlob(blob,key){
+var c=key&&cache[key];if(c){playBuf(c);return}
+decode(blob).then(function(b){if(key)cache[key]=b;playBuf(b)},function(){toast("Audio ini tidak bisa diputar")})}
+function play(p,b){
+if(!audio()){toast("Browser ini tidak mendukung suara");return}
+if(p.kind==="audio")playBlob(p.audio,p.id);else synth(p.p);
+b.classList.remove("hit");void b.offsetWidth;b.classList.add("hit")}
+vol.addEventListener("input",function(){if(master)master.gain.value=vol.value/100});
+
+/* ---------- unduh ---------- */
+function wav(buf){var d=buf.getChannelData(0),n=d.length,v=new DataView(new ArrayBuffer(44+n*2));
+function w(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))}
+w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+v.setUint32(24,buf.sampleRate,true);v.setUint32(28,buf.sampleRate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+for(var i=0;i<n;i++){var x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*32768:x*32767,true)}
+return new Blob([v],{type:"audio/wav"})}
+function saveFile(blob,name){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},3000);toast("Mengunduh "+name)}
+function download(p){
+var nm=(p.name.replace(/[^\w\- ]/g,"").trim()||"suara");
+if(p.kind==="audio"){var t=p.audio.type||"",ext=/webm/.test(t)?"webm":/mp4|m4a|aac/.test(t)?"m4a":/ogg/.test(t)?"ogg":/wav/.test(t)?"wav":"mp3";saveFile(p.audio,nm+"."+ext);return}
+try{var sr=44100,c=new OfflineAudioContext(1,Math.ceil(sr*(p.p.d+.1)),sr),g=c.createGain();g.connect(c.destination);synth(p.p,c,g,mkNoise(c));
+c.startRendering().then(function(b){saveFile(wav(b),nm+".wav")},function(){toast("Gagal membuat file")})}catch(e){toast("Browser ini tidak bisa membuat file suara")}}
+
+/* ---------- penyimpanan (IndexedDB) ---------- */
+function openDb(){return new Promise(function(res){try{var q=indexedDB.open("padsuara",1);q.onupgradeneeded=function(){q.result.createObjectStore("pads",{keyPath:"id"})};q.onsuccess=function(){db=q.result;res()};q.onerror=function(){res()}}catch(e){res()}})}
+function st(m){return db.transaction("pads",m).objectStore("pads")}
+function loadAll(){return new Promise(function(res){if(!db)return res(mem.slice());var r=st("readonly").getAll();r.onsuccess=function(){res(r.result.sort(function(a,b){return b.t-a.t}))};r.onerror=function(){res([])}})}
+function put(o){return new Promise(function(res,rej){if(!db){mem.push(o);return res()}var r=st("readwrite").put(o);r.onsuccess=res;r.onerror=function(){rej(r.error)}})}
+function del(id){return new Promise(function(res){if(!db){mem=mem.filter(function(x){return x.id!==id});return res()}var r=st("readwrite").delete(id);r.onsuccess=res;r.onerror=res})}
+
+/* ---------- suara bawaan ---------- */
+var B=[
+["Koin","🪙",45,"square",988,1319,.3,.25],["Lompat","🦘",140,"square",220,720,.22,.25],["Laser","🔫",350,"sawtooth",1400,120,.3,.25],
+["Ledakan","💥",18,"noise",1500,50,1.1,1],["Pop","🫧",190,"sine",650,140,.12,.8],["Whoosh","💨",205,"noise",300,3000,.5,.9],
+["Bass drum","🥁",265,"sine",160,40,.45,1],["Tetes air","💧",215,"sine",1500,450,.14,.7],["Bel","🔔",55,"triangle",880,870,1.4,.5],
+["Sirene","🚨",0,"sawtooth",400,900,.6,.25],["Bip","📟",160,"square",1000,1000,.1,.2],["Sihir","✨",290,"sine",300,2000,.5,.5]
+].map(function(a,i){return{id:"b"+i,name:a[0],e:a[1],h:a[2],kind:"synth",b:1,p:{w:a[3],f0:a[4],f1:a[5],d:a[6],v:a[7]}}});
+var EM=["🎵","🎧","🔊","🎤","⚡","🌟","🎸","🥳","🐱","🚀"];
+
+/* ---------- tampilan ---------- */
+function render(){
+var q=$("q").value.trim().toLowerCase(),g=$("grid"),n=0;g.innerHTML="";keyMap={};
+custom.concat(B).forEach(function(p,i){
+var c=el("div","cell"),b=el("button","pad");b.type="button";b.style.setProperty("--h",p.h);
+if(p.img){b.classList.add("has");b.style.backgroundImage="url("+p.img+")"}else b.appendChild(el("span","ic",p.e));
+b.appendChild(el("span","nm",p.name));
+if(i<KEYS.length){b.appendChild(el("kbd",null,KEYS[i]));keyMap[KEYS[i]]=function(){play(p,b)}}
+b.setAttribute("aria-label","Putar "+p.name);b.onclick=function(){play(p,b)};
+if(q&&p.name.toLowerCase().indexOf(q)<0)return;n++;
+c.appendChild(b);
+var dl=el("button","dl","⬇");dl.type="button";dl.setAttribute("aria-label","Unduh "+p.name);dl.onclick=function(){download(p)};c.appendChild(dl);
+if(!p.b){var x=el("button","x","✕");x.type="button";x.setAttribute("aria-label","Hapus "+p.name);
+x.onclick=function(){if(!x.dataset.s){x.dataset.s="1";x.textContent="Hapus?";setTimeout(function(){x.dataset.s="";x.textContent="✕"},2500);return}
+del(p.id).then(function(){custom=custom.filter(function(y){return y.id!==p.id});delete cache[p.id];render();toast("Dihapus")})};
+c.appendChild(x)}
+g.appendChild(c)});
+$("none").style.display=n?"none":"block"}
+$("q").addEventListener("input",render);
+document.addEventListener("keydown",function(e){
+if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||dlg.open)return;
+var t=e.target&&e.target.tagName;if(t==="INPUT"||t==="SELECT")return;
+var f=keyMap[e.key.toUpperCase()];if(f)f()});
+
+/* ---------- dialog buat suara ---------- */
+var mode="syn",wave="sine",aBlob=null,imgData=null,rec=null,rt=null;
+var WV=[["sine","Halus"],["square","Kotak"],["sawtooth","Gergaji"],["triangle","Segitiga"],["noise","Desis"]];
+var C=[$("f0"),$("f1"),$("dur"),$("vv")],U=[" Hz"," Hz"," dtk",""];
+function vals(){C.forEach(function(c,i){$("o"+i).textContent=c.value+U[i]})}
+C.forEach(function(c){c.addEventListener("input",vals)});
+WV.forEach(function(w){var b=el("button",null,w[1]);b.type="button";b.dataset.w=w[0];b.setAttribute("aria-pressed",w[0]===wave);
+b.onclick=function(){setWave(w[0])};$("waves").appendChild(b)});
+function setWave(w){wave=w;[].forEach.call($("waves").children,function(b){b.setAttribute("aria-pressed",b.dataset.w===w)})}
+function params(){return{w:wave,f0:+C[0].value,f1:+C[1].value,d:+C[2].value,v:+C[3].value}}
+function err(m){$("err").textContent=m||""}
+function setMode(m){mode=m;aBlob=null;err();
+[].forEach.call($("modes").children,function(b){b.setAttribute("aria-pressed",b.dataset.m===m)});
+$("m-syn").hidden=m!=="syn";$("m-aud").hidden=m!=="aud";$("m-rec").hidden=m!=="rec"}
+[].forEach.call($("modes").children,function(b){b.onclick=function(){setMode(b.dataset.m)}});
+function reset(){setMode("syn");$("nm").value="";$("img").value="";$("af").value="";$("pv").hidden=true;imgData=null;
+$("rbtn").textContent="Mulai rekam";$("rs").textContent="Maksimal 8 detik. Izinkan akses mikrofon saat diminta.";
+setWave("sine");C[0].value=800;C[1].value=200;C[2].value=.3;C[3].value=.6;vals()}
+$("open").onclick=function(){reset();dlg.showModal()};
+$("cl").onclick=function(){if(rec&&rec.state==="recording")rec.stop();dlg.close()};
+$("rand").onclick=function(){setMode("syn");setWave(WV[Math.floor(Math.random()*WV.length)][0]);
+C[0].value=Math.round(100+Math.random()*1800);C[1].value=Math.round(40+Math.random()*1200);
+C[2].value=(.1+Math.random()*.9).toFixed(2);C[3].value=.6;vals();if(audio())synth(params())};
+$("prev").onclick=function(){err();if(!audio())return;
+if(mode==="syn")synth(params());else if(aBlob)playBlob(aBlob);else err(mode==="aud"?"Pilih file audio dulu.":"Rekam dulu.")};
+$("dlb").onclick=function(){err();var n=$("nm").value.trim()||"suara";
+if(mode==="syn")download({name:n,kind:"synth",p:params()});else if(aBlob)download({name:n,kind:"audio",audio:aBlob});else err(mode==="aud"?"Pilih file audio dulu.":"Rekam dulu.")};
+$("af").onchange=function(){var f=this.files[0];aBlob=null;if(!f)return;
+if(f.type.indexOf("audio")!==0){err("File harus berupa audio.");return}
+if(f.size>8*1024*1024){err("File maksimal 8 MB.");return}
+aBlob=f;err();if(!$("nm").value)$("nm").value=f.name.replace(/\.[^.]+$/,"").slice(0,24)};
+$("img").onchange=function(){var f=this.files[0];if(!f)return;var im=new Image(),u=URL.createObjectURL(f);
+im.onload=function(){var c=document.createElement("canvas");c.width=c.height=320;var s=Math.min(im.width,im.height);
+c.getContext("2d").drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,320,320);
+imgData=c.toDataURL("image/jpeg",.82);$("pv").src=imgData;$("pv").hidden=false;URL.revokeObjectURL(u)};
+im.onerror=function(){err("Gambar tidak bisa dibuka.")};im.src=u};
+$("rbtn").onclick=function(){
+if(rec&&rec.state==="recording"){rec.stop();return}
+if(!navigator.mediaDevices||!window.MediaRecorder){err("Browser ini tidak bisa merekam.");return}
+navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+var ch=[];rec=new MediaRecorder(s);rec.ondataavailable=function(e){ch.push(e.data)};
+rec.onstop=function(){s.getTracks().forEach(function(t){t.stop()});clearTimeout(rt);aBlob=new Blob(ch,{type:rec.mimeType});
+$("rbtn").textContent="Rekam ulang";$("rs").textContent="Rekaman siap. Tekan Dengar."};
+rec.start();$("rbtn").textContent="Berhenti";$("rs").textContent="Merekam…";
+rt=setTimeout(function(){if(rec.state==="recording")rec.stop()},8000)
+}).catch(function(){err("Mikrofon tidak bisa diakses. Izinkan aksesnya di browser.")})};
+$("save").onclick=function(){
+var n=$("nm").value.trim();if(!n){err("Isi nama suaranya dulu.");return}
+if(mode!=="syn"&&!aBlob){err(mode==="aud"?"Pilih file audio dulu.":"Rekam dulu.");return}
+var o={id:"c"+Date.now(),name:n,t:Date.now(),h:Math.floor(Math.random()*360),e:EM[Math.floor(Math.random()*EM.length)],img:imgData,kind:mode==="syn"?"synth":"audio"};
+if(mode==="syn")o.p=params();else o.audio=aBlob;
+put(o).then(function(){custom.unshift(o);render();dlg.close();toast("Suara tersimpan")},function(){err("Gagal menyimpan. Penyimpanan browser mungkin penuh.")})};
+
+vals();
+openDb().then(loadAll).then(function(a){custom=a;render();
+if(!db)$("foot").textContent="Penyimpanan browser tidak tersedia, jadi suara buatanmu hilang saat halaman ditutup."});
+})();
+</script>
+</body>
+</html>
